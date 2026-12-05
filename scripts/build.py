@@ -122,8 +122,8 @@ def github(t):
     if not data: return waiting(t)
     cur, best = streaks(data["days"])
     o = T(30, 48, "On GitHub", 28, t["ink"], 700) + T(850, 46, f"redrawn every night · {dt.date.today():%d %b %Y}", 13, t["mute"], f=MONO, a="end")
-    tiles = [(f'{data["total"]:,}', "contributions", "in the last year", "blue"), (f"{cur} days", "current", "streak", "green"),
-             (f"{best} days", "longest streak", "this year", "orange")]
+    tiles = [(f'{data["total"]:,}', "contributions", "in the last year", "blue"), (f"{cur} day{'' if cur == 1 else 's'}", "current", "streak", "green"),
+             (f"{best} day{'' if best == 1 else 's'}", "longest streak", "this year", "orange")]
     for i, (v, a, b, c) in enumerate(tiles):
         x = 30 + i * 278
         o += box(t, x, 72, 264, 132, t[c], rot=(-1, 1)[i % 2]) + icon(t, ("calendar", "flame", "cup")[i], x+224, 84) + T(x+16, 131, v, 30, t["ink"], 700) + T(x+16, 160, a, 13, t["ink"], f=MONO) + T(x+16, 180, b, 13, t["ink"], f=MONO)

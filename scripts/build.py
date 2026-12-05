@@ -1,21 +1,26 @@
-"""Draws the profile cards. Set MOCK=1 for sample data (local preview only)."""
-import json, os, random, datetime as dt, urllib.request
+"""Draws the profile. Edit ../config.json and ../REPOS.md, not this file.
+Set MOCK=1 for sample data (local preview only)."""
+import base64, glob, io, json, mimetypes, os, random, re, textwrap, datetime as dt, urllib.request
 from html import escape
-USER = "likith66"
-LIGHT = dict(bg="#fbf6ee", card="#ffffff", ink="#22201c", mute="#66615a", edge="#22201c", sh="#22201c",
-             blue="#cfe6ff", green="#d6f2dc", orange="#ffe1b8", purple="#e7defc", pink="#ffd3cf", teal="#cdefef",
-             heat=["#ebe9e4", "#d6f2dc", "#86d9a8", "#33bd74", "#228b57"])
-DARK = dict(bg="#171a2e", card="#212645", ink="#f3f1ff", mute="#bbb8d4", edge="#090a14", sh="#07080f",
-            blue="#274a7d", green="#215c3d", orange="#7a4e20", purple="#4c3d82", pink="#7c303d", teal="#1d5862",
-            heat=["#373b5a", "#215c3d", "#329660", "#48c87c", "#6aeaa0"])
-ACC = "#ff7a00"
-ANIM = ("<style>.f{animation:f 5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}"
+CFG = json.load(open("config.json", encoding="utf-8"))
+USER, LIGHT, DARK, ACC = CFG["username"], CFG["light"], CFG["dark"], CFG["accent"]
+ON_ACC = CFG["on_accent"]
+SECS = CFG["animation"]["float_seconds"]
+ANIM = (f"<style>.f{{animation:f {SECS}s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}"
         "@keyframes f{0%,70%,100%{transform:none}82%{transform:translateY(-6px) rotate(-1.2deg)}92%{transform:translateY(-2px) rotate(.8deg)}}"
         "@media (prefers-reduced-motion:reduce){.f{animation:none}}</style>")
-def floating(svg, delay=0): return f'{ANIM}<g class="f" style="animation-delay:{delay}s">{svg}</g>' 
-FONTS = open(os.path.join(os.path.dirname(__file__), "fonts.css")).read()
+def floating(svg, delay=0):
+    if not CFG["animation"]["float_cards"]: return svg
+    return f'{ANIM}<g class="f" style="animation-delay:{delay}s">{svg}</g>'
+def data_uri(path, mime=None):
+    return f"data:{mime or mimetypes.guess_type(path)[0]};base64," + base64.b64encode(open(path, "rb").read()).decode()
+def fonts():
+    custom = {w: p for w, p in CFG["font"].items() if p}
+    if not custom: return open("scripts/fonts.css").read()
+    return "".join(f"@font-face{{font-family:PF;font-weight:{w};src:url({data_uri(p, 'font/' + p.rsplit('.', 1)[-1])})}}" for w, p in custom.items())
+FONTS = fonts()
 SANS = "PF,'Baloo 2','Nunito','Trebuchet MS',sans-serif"
-MONO = "'DM Mono',ui-monospace,Menlo,Consolas,monospace"
+MONO = CFG["mono_font"]
 
 def T(x, y, s, size, fill, w=500, f=SANS, a="start"):
     return f'<text x="{x}" y="{y}" font-family="{f}" font-size="{size}" font-weight="{w}" fill="{fill}" text-anchor="{a}">{escape(str(s))}</text>'
@@ -39,27 +44,33 @@ def fetch():
     if os.getenv("MOCK"):
         today = dt.date.today()
         days = [(today - dt.timedelta(i), random.choice([0, 0, 1, 2, 4, 7, 12])) for i in range(370, -1, -1)]
-        return dict(days=days, total=sum(n for _, n in days), repos=6, stars=0, followers=0)
+        return dict(days=days, total=sum(n for _, n in days), repos=6, stars=0, followers=0, list=[])
     tok = os.getenv("GITHUB_TOKEN")
     if not tok: return None
-    q = ('{user(login:"%s"){followers{totalCount} repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER){totalCount nodes{stargazerCount}}'
+    q = ('{user(login:"%s"){followers{totalCount} repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount nodes{name description stargazerCount primaryLanguage{name}}}'
          ' contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}') % USER
     r = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": q}).encode(), {"Authorization": "bearer " + tok})
     u = json.load(urllib.request.urlopen(r))["data"]["user"]
     c = u["contributionsCollection"]["contributionCalendar"]
     days = [(dt.date.fromisoformat(d["date"]), d["contributionCount"]) for w in c["weeks"] for d in w["contributionDays"]]
+    nodes = u["repositories"]["nodes"]
     return dict(days=days, total=c["totalContributions"], repos=u["repositories"]["totalCount"],
-                stars=sum(n["stargazerCount"] for n in u["repositories"]["nodes"]), followers=u["followers"]["totalCount"])
+                stars=sum(n["stargazerCount"] for n in nodes), followers=u["followers"]["totalCount"], list=nodes)
 
 def hero(t):
-    o = box(t, 40, 52, 92, 92, t["bg"], 20, 6) + T(86, 121, "L", 66, t["ink"], 700, a="middle")
-    o += f'<rect x="348" y="50" width="200" height="68" rx="12" fill="{t["pink"]}"/>'
-    o += T(172, 104, "Hi, I\'m", 52, t["ink"], 700) + f'<text x="448" y="104" text-anchor="middle" textLength="172" lengthAdjust="spacingAndGlyphs" font-family="{SANS}" font-size="52" font-weight="700" fill="{t["ink"]}">Likith</text>'
-    o += T(172, 148, "I build things for the web, in public.", 19, t["mute"])
+    logo = CFG["logo"]
+    o = box(t, 40, 52, 92, 92, t["bg"], 20, 6)
+    if logo["image"]: o += f'<image x="48" y="60" width="76" height="76" href="{data_uri(logo["image"])}"/>'
+    else: o += T(86, 121, logo["letter"], 66, t["ink"], 700, a="middle")
+    name = CFG["name"]; nw = min(int(len(name) * 28.7), 300)
+    o += f'<rect x="348" y="50" width="{nw+28}" height="68" rx="12" fill="{t["pink"]}"/>'
+    o += T(172, 104, "Hi, I\'m", 52, t["ink"], 700) + f'<text x="{362+nw/2}" y="104" text-anchor="middle" textLength="{nw}" lengthAdjust="spacingAndGlyphs" font-family="{SANS}" font-size="52" font-weight="700" fill="{t["ink"]}">{escape(name)}</text>'
+    o += T(172, 148, CFG["tagline"], 19, t["mute"])
     x = 172
-    for s, c in [("web apps", "blue"), ("IPO tracking", "orange"), ("vision experiments", "purple"), ("small tools", "pink")]:
-        p, w = pill(t, x, 172, s, t[c]); o += p; x += w + 12
-    return o + floating(box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, "@likith66", 18, "#22201c", 700, a="middle"))
+    for i, s in enumerate(CFG["tags"]):
+        p, w = pill(t, x, 172, s, t[("blue", "orange", "purple", "pink")[i % 4]]); o += p; x += w + 12
+    handle = "@" + USER
+    return o + floating(box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, handle, 18 if len(handle) < 12 else 13, ON_ACC, 700, a="middle"))
 
 ICONS = dict(
     calendar="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
@@ -111,7 +122,16 @@ def heat(t):
         lv = 0 if not n else min(4, 1 + int(3.99 * n / mx))
         o += f'<rect x="{x:.1f}" y="{y}" width="26" height="26" rx="6" fill="{t["heat"][lv]}"/>' + T(round(x+13, 1), y+17, n, 11, t["ink"] if lv < 3 else ("#0b1a12" if t is DARK else "#ffffff"), 600, MONO, "middle")
     o += T(46, 318, "contributions per day", 12, t["mute"], f=MONO) + T(724, 318, "Less", 12, t["mute"], f=MONO, a="end") + T(830, 318, "More", 12, t["mute"], f=MONO, a="end")
-    return o + "".join(f'<rect x="{732+i*13}" y="308" width="11" height="11" rx="2" fill="{c}"/>' for i, c in enumerate(t["heat"]))
+    return o + "".join(f'<rect x="{732+i*13}" y="308" width="11" height="11" rx="2" fill="{c}"/>' for i, c in enumerate(t["heat"])) + blob(t)
+def blob(t):
+    b = CFG["blob"]
+    if not b["enabled"]: return ""
+    r = b["size"]
+    return (f'<style>.b{{animation:b {b["seconds"]}s ease-in-out infinite alternate}}@keyframes b{{0%{{transform:translate(0,0)}}25%{{transform:translate(250px,90px)}}'
+            '50%{transform:translate(420px,-10px)}75%{transform:translate(580px,95px)}100%{transform:translate(720px,10px)}}@media (prefers-reduced-motion:reduce){.b{animation:none}}</style>'
+            f'<defs><radialGradient id="g"><stop offset="0" stop-color="{ACC}"/><stop offset=".45" stop-color="{ACC}" stop-opacity=".65"/><stop offset="1" stop-color="{ACC}" stop-opacity="0"/></radialGradient>'
+            '<clipPath id="c"><rect x="29" y="27" width="818" height="304" rx="13"/></clipPath></defs>'
+            f'<g clip-path="url(#c)"><circle class="b" cx="80" cy="140" r="{r}" fill="url(#g)" opacity="{b["opacity"]}"/></g>')
 def line(t):
     if not data: return waiting(t)
     sel = data["days"][-30:]; mx = max([n for _, n in sel] + [4])
@@ -128,19 +148,55 @@ def line(t):
 def whoami(t):
     o = box(t, 28, 26, 820, 278, "#10111f" if t is DARK else "#1f1e30")
     o += "".join(f'<circle cx="{50+i*20}" cy="48" r="5.5" fill="{c}"/>' for i, c in enumerate(["#ff5a36", "#ffe1b8", "#33bd74"]))
-    rows = [("$ whoami", "#33bd74"), ("likith · web developer", "#ffffff"), ("I build web apps and small browser tools.", "#c9c6e0"),
-            ("$ cat now.txt", "#33bd74"), ("→ Sloth, a live Indian IPO tracker", "#ffe1b8"), ("→ Vision-Precomp, an experiment against screen blur", "#e7defc"), ("█", "#ffffff")]
-    return o + "".join(T(52, 92 + i*32, s, 16, c, f=MONO) for i, (s, c) in enumerate(rows))
-save("hero", 880, 244, hero); save("stats", 880, 314, github); save("graph", 880, 360, heat); save("line", 880, 360, line); save("whoami", 880, 330, whoami)
-save("label", 880, 60, lambda t: box(t, 12, 8, 190, 42, t["orange"], rot=-1.5) + T(107, 38, "What I ship", 24, t["ink"], 700, a="middle"), False)
+    rows = CFG["whoami"][:6] + ["█"]
+    def colour(s): return "#33bd74" if s.startswith("$") else "#ffe1b8" if s.startswith("→") else "#ffffff"
+    return o + "".join(T(52, 92 + i*32, s, 16, colour(s), f=MONO) for i, s in enumerate(rows))
 def app(t, name, tag, desc, tech, mark, c):
     o = box(t, 12, 12, 400, 236, t["card"], 18, 5) + box(t, 32, 34, 66, 66, t[c], 16, 0) + T(65, 79, mark, 32, t["ink"], 700, a="middle")
-    o += T(116, 62, name, 24, t["ink"], 700) + pill(t, 116, 74, tag, t["green"], 12)[0] + T(32, 142, desc, 16, t["ink"])
+    o += T(116, 62, name, 24 if len(name) <= 16 else 17, t["ink"], 700)
+    if tag: o += pill(t, 116, 74, tag, t["green"], 12)[0]
+    for i, row in enumerate(textwrap.wrap(desc, 42, max_lines=2, placeholder="…")):
+        o += T(32, 132 + i*22, row, 15, t["ink"])
     x = 32
-    for s in tech:
-        p, w = pill(t, x, 172, s, t[c], 12); o += p; x += w + 10
-    return o + T(32, 230, "github.com/likith66", 12, t["mute"], f=MONO) + box(t, 362, 28, 32, 32, ACC, 9, 2) + T(378, 51, "↗", 20, "#22201c", 700, a="middle")
-for slug, *a in [("ipo", "IPO-View", "live site", "Sloth: a live Indian IPO tracker.", ["JavaScript", "CSS"], "S", "blue"),
-                 ("vision", "Vision-Precomp", "prototype", "Pre-filters text to offset myopic blur.", ["JavaScript", "HTML"], "V", "purple"),
-                 ("text", "Text-Separator", "tool", "Split text and copy each field.", ["HTML", "JavaScript"], "T", "orange")]:
-    save(slug, 430, 264, lambda t: floating(app(t, *a), {"ipo": 0, "vision": .6, "text": 1.2}[slug]), False)
+    for s in tech[:3]:
+        p, w = pill(t, x, 176, s, t[c], 12); o += p; x += w + 10
+    return o + T(32, 232, f"github.com/{USER}", 12, t["mute"], f=MONO) + box(t, 362, 28, 32, 32, ACC, 9, 2) + T(378, 51, "↗", 20, ON_ACC, 700, a="middle")
+
+def selection():
+    """Reads REPOS.md, adds newly created repos unticked, and returns the ticked names in order."""
+    text = open("REPOS.md", encoding="utf-8").read()
+    known = re.findall(r"^- \[([ xX])\] (\S+)", text, re.M)
+    names = {n for _, n in known}
+    new = [r["name"] for r in (data or {}).get("list", []) if r["name"] not in names and r["name"] != USER]
+    if new:
+        open("REPOS.md", "w", encoding="utf-8").write(text.rstrip("\n") + "\n" + "".join(f"- [ ] {n}\n" for n in new))
+    return [n for m, n in known if m.lower() == "x"]
+
+def pic(n, alt, w="100%"):
+    return f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{n}-dark.svg"><img src="assets/{n}-light.svg" width="{w}" alt="{escape(alt)}"></picture>'
+
+for f in glob.glob("assets/*.svg"): os.remove(f)
+on = CFG["sections"]
+parts = []
+def section(name, h, draw, alt, panel=True):
+    save(name, 880, h, draw, panel); parts.append(pic(name, alt))
+section("hero", 244, hero, f'Hi, I\'m {CFG["name"]}. {CFG["tagline"]}')
+if on["stats"]: section("stats", 314, github, "On GitHub")
+if on["graph"]: section("graph", 360, heat, "Contributions in the last 6 months")
+if on["line_chart"]: section("line", 360, line, "Contributions in the last 30 days")
+if on["whoami"]: section("whoami", 330, whoami, " ".join(CFG["whoami"]))
+cards = []
+info = {r["name"]: r for r in (data or {}).get("list", [])}
+for i, repo in enumerate(selection()):
+    r, c = info.get(repo, {}), CFG["projects"].get(repo, {})
+    lang = (r.get("primaryLanguage") or {}).get("name")
+    args = (c.get("title", repo), c.get("tag", ""), c.get("description") or r.get("description") or "",
+            c.get("tech") or ([lang] if lang else []), c.get("mark", repo[0].upper()), c.get("color", ("blue", "purple", "orange", "pink", "teal")[i % 5]))
+    slug = "card-" + repo
+    save(slug, 430, 264, lambda t: floating(app(t, *args), round(i * .6, 1)), False)
+    cards.append(f'<a href="https://github.com/{USER}/{repo}" title="{escape(args[2])}">{pic(slug, repo, "49%")}</a>')
+if cards:
+    section("label", 60, lambda t: box(t, 12, 8, 190, 42, t["orange"], rot=-1.5) + T(107, 38, "What I ship", 24, t["ink"], 700, a="middle"), "What I ship", False)
+    parts.append('<p align="center">\n' + "\n".join(cards) + "\n</p>")
+parts.append('<p align="center"><sub>Redrawn every night by a GitHub Action</sub></p>')
+open("README.md", "w", encoding="utf-8").write("\n\n".join(parts) + "\n")

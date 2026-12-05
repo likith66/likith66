@@ -2,8 +2,9 @@ name: Redraw profile cards
 on:
   schedule: [{cron: "30 19 * * *"}]
   workflow_dispatch:
-  push: {paths: ["scripts/**", ".github/workflows/**"]}
+  push: {branches: [main], paths: ["config.json", "REPOS.md", "custom/**", "scripts/**", ".github/workflows/**"]}
 permissions: {contents: write}
+concurrency: {group: profile, cancel-in-progress: false}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,5 +15,5 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add assets
+          git add -A assets README.md REPOS.md
           git diff --cached --quiet || (git commit -m "Redraw cards" && git push)

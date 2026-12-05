@@ -1,0 +1,121 @@
+{
+  "username": "likith66",
+  "name": "Likith",
+  "tagline": "I build things for the web, in public.",
+  "tags": [
+    "web apps",
+    "IPO tracking",
+    "vision experiments",
+    "small tools"
+  ],
+  "logo": {
+    "letter": "L",
+    "image": ""
+  },
+  "accent": "#ff7a00",
+  "on_accent": "#22201c",
+  "font": {
+    "500": "",
+    "600": "",
+    "700": ""
+  },
+  "mono_font": "'DM Mono',ui-monospace,Menlo,Consolas,monospace",
+  "animation": {
+    "float_cards": true,
+    "float_seconds": 5
+  },
+  "blob": {
+    "enabled": true,
+    "size": 120,
+    "opacity": 0.5,
+    "seconds": 14
+  },
+  "sections": {
+    "stats": true,
+    "graph": true,
+    "line_chart": true,
+    "whoami": true
+  },
+  "whoami": [
+    "$ whoami",
+    "likith · web developer",
+    "I build web apps and small browser tools.",
+    "$ cat now.txt",
+    "→ Sloth, a live Indian IPO tracker",
+    "→ Vision-Precomp, an experiment against screen blur"
+  ],
+  "projects": {
+    "IPO-View": {
+      "tag": "live site",
+      "description": "Sloth: a live Indian IPO tracker.",
+      "tech": [
+        "JavaScript",
+        "CSS"
+      ],
+      "mark": "S",
+      "color": "blue"
+    },
+    "Vision-Precomp": {
+      "tag": "prototype",
+      "description": "Pre-filters text to offset myopic blur.",
+      "tech": [
+        "JavaScript",
+        "HTML"
+      ],
+      "mark": "V",
+      "color": "purple"
+    },
+    "Text-Separator": {
+      "tag": "tool",
+      "description": "Split text and copy each field.",
+      "tech": [
+        "HTML",
+        "JavaScript"
+      ],
+      "mark": "T",
+      "color": "orange"
+    }
+  },
+  "light": {
+    "bg": "#fbf6ee",
+    "card": "#ffffff",
+    "ink": "#22201c",
+    "mute": "#66615a",
+    "edge": "#22201c",
+    "sh": "#22201c",
+    "blue": "#cfe6ff",
+    "green": "#d6f2dc",
+    "orange": "#ffe1b8",
+    "purple": "#e7defc",
+    "pink": "#ffd3cf",
+    "teal": "#cdefef",
+    "heat": [
+      "#ebe9e4",
+      "#d6f2dc",
+      "#86d9a8",
+      "#33bd74",
+      "#228b57"
+    ]
+  },
+  "dark": {
+    "bg": "#171a2e",
+    "card": "#212645",
+    "ink": "#f3f1ff",
+    "mute": "#bbb8d4",
+    "edge": "#090a14",
+    "sh": "#07080f",
+    "blue": "#274a7d",
+    "green": "#215c3d",
+    "orange": "#7a4e20",
+    "purple": "#4c3d82",
+    "pink": "#7c303d",
+    "teal": "#1d5862",
+    "heat": [
+      "#373b5a",
+      "#215c3d",
+      "#329660",
+      "#48c87c",
+      "#6aeaa0"
+    ]
+  }
+}

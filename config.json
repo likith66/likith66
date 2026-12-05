@@ -82,6 +82,7 @@
     "bg": "#fbf6ee",
     "card": "#ffffff",
     "ink": "#22201c",
+    "iconInk": "#22201c",
     "mute": "#66615a",
     "edge": "#22201c",
     "sh": "#22201c",

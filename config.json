@@ -129,11 +129,5 @@
     "youtube": "",
     "website": "",
     "email": ""
-  },
-  "repo_pills": {
-    "enabled": true,
-    "hide": [
-      "gsports"
-    ]
   }
 }

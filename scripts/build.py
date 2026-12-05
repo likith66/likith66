@@ -9,7 +9,8 @@ DARK = dict(bg="#171a2e", card="#212645", ink="#f3f1ff", mute="#bbb8d4", edge="#
             blue="#274a7d", green="#215c3d", orange="#7a4e20", purple="#4c3d82", pink="#7c303d", teal="#1d5862",
             heat=["#373b5a", "#215c3d", "#329660", "#48c87c", "#6aeaa0"])
 ACC = "#5b5bf0"
-SANS = "Fredoka,'Baloo 2','Nunito','Trebuchet MS',sans-serif"
+FONTS = open(os.path.join(os.path.dirname(__file__), "fonts.css")).read()
+SANS = "PF,'Baloo 2','Nunito','Trebuchet MS',sans-serif"
 MONO = "'DM Mono',ui-monospace,Menlo,Consolas,monospace"
 
 def T(x, y, s, size, fill, w=500, f=SANS, a="start"):
@@ -19,7 +20,7 @@ def box(t, x, y, w, h, fill, r=14, off=4, rot=0):
          f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{t["edge"]}" stroke-width="2"/>')
     return f'<g transform="rotate({rot} {x+w/2} {y+h/2})">{g}</g>' if rot else g
 def pill(t, x, y, s, fill, size=14):
-    w = int(len(s) * size * .62) + 26
+    w = int(len(s) * size * .62) + 28
     return box(t, x, y, w, 30, fill, 9, 3) + T(x + w/2, y + 20, s, size, t["ink"], 600, a="middle"), w
 def save(name, w, h, draw, panel=True):
     for mode, t in (("light", LIGHT), ("dark", DARK)):
@@ -28,7 +29,7 @@ def save(name, w, h, draw, panel=True):
             bg = (f'<defs><pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.3" fill="{t["mute"]}" opacity=".25"/></pattern></defs>'
                   f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="18" fill="{t["bg"]}" stroke="{t["edge"]}" stroke-width="2"/>'
                   f'<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
-        open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{bg}{draw(t)}</svg>')
+        open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><style>{FONTS}</style>{bg}{draw(t)}</svg>')
 
 def fetch():
     if os.getenv("MOCK"):
@@ -48,15 +49,27 @@ def fetch():
 
 def hero(t):
     o = box(t, 40, 52, 92, 92, t["bg"], 20, 6) + T(86, 121, "L", 66, t["ink"], 700, a="middle")
-    o += f'<rect x="350" y="50" width="170" height="68" rx="12" fill="{t["pink"]}"/>'
-    o += f'<text x="172" y="104" font-family="{SANS}" font-size="56" font-weight="700" fill="{t["ink"]}">Hi, I\'m <tspan x="360" textLength="150" lengthAdjust="spacingAndGlyphs">Likith</tspan></text>'
+    o += f'<rect x="348" y="50" width="200" height="68" rx="12" fill="{t["pink"]}"/>'
+    o += T(172, 104, "Hi, I\'m", 52, t["ink"], 700) + f'<text x="448" y="104" text-anchor="middle" textLength="172" lengthAdjust="spacingAndGlyphs" font-family="{SANS}" font-size="52" font-weight="700" fill="{t["ink"]}">Likith</text>'
     o += T(172, 148, "I build things for the web, in public.", 19, t["mute"])
     x = 172
     for s, c in [("web apps", "blue"), ("IPO tracking", "orange"), ("vision experiments", "purple"), ("small tools", "pink")]:
         p, w = pill(t, x, 172, s, t[c]); o += p; x += w + 12
     return o + box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, "@likith66", 18, "#ffffff", 700, a="middle")
 
+ICONS = dict(
+    calendar="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+    flame="M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2 1-2 1-4 1-7z",
+    cup="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8",
+    folder="M3 6h7l2 3h9v10H3z",
+    star="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1-5.6-3.1L6.400 20l1.200-6.100L3 9.600l6.300-.8z",
+    people="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-8 12-8 12 0zM16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6")
+def icon(t, name, x, y):
+    return f'<path transform="translate({x} {y})" d="{ICONS[name]}" fill="{ACC}" fill-opacity=".85" stroke="{t["ink"]}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'
+
 data = fetch()
+def title(t, n, label):
+    return f'<text x="46" y="62" fill="{t["ink"]}"><tspan font-family="{SANS}" font-size="22" font-weight="700">{n:,}</tspan><tspan dx="10" font-family="{MONO}" font-size="15">{label}</tspan></text>'
 def waiting(t): return T(440, 80, "Stats appear after the next workflow run.", 17, t["mute"], f=MONO, a="middle")
 def streaks(days):
     best = run = 0
@@ -75,17 +88,17 @@ def github(t):
              (f"{best} days", "longest streak", "this year", "orange"), (data["repos"], "public", "repos", "purple")]
     for i, (v, a, b, c) in enumerate(tiles):
         x = 30 + i * 208
-        o += box(t, x, 72, 192, 132, t[c], rot=(-1, 1)[i % 2]) + T(x+16, 131, v, 36, t["ink"], 700) + T(x+16, 160, a, 14, t["ink"], f=MONO) + T(x+16, 180, b, 14, t["ink"], f=MONO)
+        o += box(t, x, 72, 192, 132, t[c], rot=(-1, 1)[i % 2]) + icon(t, ("calendar", "flame", "cup", "folder")[i], x+152, 84) + T(x+16, 131, v, 30, t["ink"], 700) + T(x+16, 160, a, 13, t["ink"], f=MONO) + T(x+16, 180, b, 13, t["ink"], f=MONO)
     for i, (v, l, c) in enumerate([(data["stars"], "stars earned", "pink"), (data["followers"], "followers", "teal")]):
         x = 30 + i * 416
-        o += box(t, x, 224, 400, 62, t[c], rot=(.6, -.6)[i]) + T(x+24, 266, v, 30, t["ink"], 700) + T(x+90, 262, l, 15, t["ink"], f=MONO)
+        o += box(t, x, 224, 400, 62, t[c], rot=(.6, -.6)[i]) + icon(t, ("star", "people")[i], x+22, 243) + f'<text x="{x+62}" y="265" fill="{t["ink"]}"><tspan font-family="{SANS}" font-size="28" font-weight="700">{v}</tspan><tspan dx="12" font-family="{MONO}" font-size="15">{l}</tspan></text>'
     return o
 def heat(t):
     if not data: return waiting(t)
     days = data["days"]
     start = days[-1][0] - dt.timedelta(days=(days[-1][0].weekday()+1) % 7 + 25*7)
     sel = [(d, n) for d, n in days if d >= start]
-    o = box(t, 28, 26, 820, 306, t["card"]) + T(46, 62, f"{sum(n for _, n in sel):,}", 22, t["ink"], 700) + T(120, 62, "contributions in the last 6 months", 15, t["ink"], f=MONO)
+    o = box(t, 28, 26, 820, 306, t["card"]) + title(t, sum(n for _, n in sel), "contributions in the last 6 months")
     mx = max([n for _, n in sel] + [1]); month = None
     for d, n in sel:
         w, r = divmod((d - start).days, 7); x, y = 46 + w*30.3, 100 + r*29
@@ -93,12 +106,13 @@ def heat(t):
             month = d.month; o += T(x, 90, f"{d:%b}", 13, t["mute"], f=MONO)
         lv = 0 if not n else min(4, 1 + int(3.99 * n / mx))
         o += f'<rect x="{x:.1f}" y="{y}" width="26" height="26" rx="6" fill="{t["heat"][lv]}"/>' + T(round(x+13, 1), y+17, n, 11, t["ink"] if lv < 3 else ("#0b1a12" if t is DARK else "#ffffff"), 600, MONO, "middle")
-    return o + T(46, 320, "contributions per day", 12, t["mute"], f=MONO)
+    o += T(46, 318, "contributions per day", 12, t["mute"], f=MONO) + T(724, 318, "Less", 12, t["mute"], f=MONO, a="end") + T(830, 318, "More", 12, t["mute"], f=MONO, a="end")
+    return o + "".join(f'<rect x="{732+i*13}" y="308" width="11" height="11" rx="2" fill="{c}"/>' for i, c in enumerate(t["heat"]))
 def line(t):
     if not data: return waiting(t)
     sel = data["days"][-30:]; mx = max([n for _, n in sel] + [4])
     pts = [(80 + i*25.8, 280 - n/mx*190) for i, (_, n) in enumerate(sel)]
-    o = box(t, 28, 26, 820, 306, t["card"]) + T(46, 62, f"{sum(n for _, n in sel):,}", 22, t["ink"], 700) + T(120, 62, "contributions in the last 30 days", 15, t["ink"], f=MONO)
+    o = box(t, 28, 26, 820, 306, t["card"]) + title(t, sum(n for _, n in sel), "contributions in the last 30 days")
     for v in (0, mx//2, mx):
         y = 280 - v/mx*190
         o += f'<path d="M80 {y}H830" stroke="{t["mute"]}" opacity=".35" stroke-dasharray="5 5"/>' + T(68, y+4, v, 12, t["mute"], f=MONO, a="end")

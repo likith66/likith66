@@ -4,6 +4,8 @@ Edit a file on GitHub (pencil icon), commit, and the profile redraws in about a 
 
 | To change | Edit in `config.json` |
 |---|---|
+| Social badges (empty links stay hidden) | `social` |
+| Repo pills under "On GitHub" | `repo_pills` (`enabled`, and names to `hide`) |
 | Name, tagline, tags | `name`, `tagline`, `tags` |
 | Logo | `logo.letter`, or upload a square PNG and put its path in `logo.image` |
 | Accent colour and text on it | `accent`, `on_accent` |

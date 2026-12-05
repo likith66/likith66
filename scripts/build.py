@@ -66,7 +66,7 @@ def fetch():
     if os.getenv("MOCK"):
         today = dt.date.today()
         days = [(today - dt.timedelta(i), random.choice([0, 0, 1, 2, 4, 7, 12])) for i in range(370, -1, -1)]
-        return dict(days=days, total=sum(n for _, n in days), repos=6, stars=0, followers=0, list=[])
+        return dict(days=days, total=sum(n for _, n in days), repos=6, stars=0, followers=0, list=[{"name": n} for n in ("Vision-Precomp", "IPO-View", "Text-Separator", "gsports", "likith66")])
     tok = os.getenv("GITHUB_TOKEN")
     if not tok: return None
     q = ('{user(login:"%s"){followers{totalCount} repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount nodes{name description stargazerCount primaryLanguage{name}}}'
@@ -117,6 +117,26 @@ def streaks(days):
         if not n: break
         cur += 1
     return cur, best
+def pill_rows():
+    cfg = CFG.get("repo_pills", {})
+    if not cfg.get("enabled") or not data: return []
+    rows, x = [[]], 30
+    for r in data["list"]:
+        n = r["name"]
+        if n == USER or n in cfg.get("hide", []): continue
+        w = int(len(n) * 14 * .62) + 28
+        if x + w > 850 and rows[-1]: rows.append([]); x = 30
+        rows[-1].append((x, n)); x += w + 12
+    return rows if rows[0] else []
+def repo_pills(t):
+    rows = pill_rows()
+    if not rows: return ""
+    o = T(30, 326, "public repos", 14, t["mute"], f=MONO)
+    colours, i = ("blue", "green", "orange", "purple", "pink", "teal"), 0
+    for r, row in enumerate(rows):
+        for x, n in row:
+            o += pill(t, x, 342 + r*42, n, t[colours[i % 6]])[0]; i += 1
+    return o
 def github(t):
     if not data: return waiting(t)
     cur, best = streaks(data["days"])
@@ -129,7 +149,7 @@ def github(t):
     for i, (v, l, c) in enumerate([(data["stars"], "stars earned", "pink"), (data["followers"], "followers", "teal")]):
         x = 30 + i * 416
         o += box(t, x, 224, 400, 62, t[c], rot=(.6, -.6)[i]) + icon(t, ("star", "people")[i], x+22, 243) + f'<text x="{x+62}" y="265" fill="{t["ink"]}"><tspan font-family="{SANS}" font-size="28" font-weight="700">{v}</tspan><tspan dx="12" font-family="{MONO}" font-size="15">{l}</tspan></text>'
-    return o
+    return o + repo_pills(t)
 def heat(t):
     if not data: return waiting(t)
     days = data["days"]
@@ -154,7 +174,11 @@ def line(t):
         y = 280 - v/mx*190
         o += f'<path d="M80 {y}H830" stroke="{t["mute"]}" opacity=".35" stroke-dasharray="5 5"/>' + T(68, y+4, v, 12, t["mute"], f=MONO, a="end")
     p = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-    o += f'<polygon points="80,280 {p} {pts[-1][0]:.1f},280" fill="{ACC}" opacity=".15"/><polyline points="{p}" fill="none" stroke="{ACC}" stroke-width="4" stroke-linejoin="round"/>'
+    area = f'points="80,280 {p} {pts[-1][0]:.1f},280"'
+    o += f'<polygon {area} fill="{t["card"]}"/><polygon {area} fill="{ACC}" opacity=".18"/>'
+    shadow = "".join(f"M{a[0]+4:.1f} {a[1]+4:.1f}L{b[0]+4:.1f} {b[1]+4:.1f}" for k, (a, b) in enumerate(zip(pts, pts[1:])) if sel[k][1] or sel[k+1][1])
+    if shadow: o += f'<path d="{shadow}" fill="none" stroke="{t["sh"]}" stroke-width="4" stroke-linecap="round"/>'
+    o += f'<polyline points="{p}" fill="none" stroke="{ACC}" stroke-width="4" stroke-linejoin="round"/>'
     for (d, _), (x, y) in zip(sel, pts):
         o += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{ACC}" stroke="{t["edge"]}" stroke-width="1.5"/>' + T(round(x, 1), 304, d.day, 11, t["mute"], f=MONO, a="middle")
     return o
@@ -194,7 +218,17 @@ parts = []
 def section(name, h, draw, alt, panel=True):
     save(name, 880, h, draw, panel); parts.append(pic(name, alt))
 section("hero", 244, hero, f'Hi, I\'m {CFG["name"]}. {CFG["tagline"]}')
-if on["stats"]: section("stats", 314, github, "On GitHub")
+LABELS = dict(linkedin="LinkedIn", instagram="Instagram", x="X", youtube="YouTube", website="Website", email="Email")
+badges = []
+for n, (key, url) in enumerate((k, v.strip()) for k, v in CFG.get("social", {}).items() if v.strip()):
+    label = LABELS.get(key, key.title())
+    if key == "email" and not url.startswith("mailto:"): url = "mailto:" + url
+    elif key != "email" and "://" not in url: url = "https://" + url
+    w = int(len(label) * 15 * .62) + 28
+    save("social-" + key, w + 8, 40, lambda t: pill(t, 2, 3, label, t[("blue", "orange", "purple", "pink")[n % 4]], 15)[0], False)
+    badges.append(f'<a href="{escape(url)}">{pic("social-" + key, label, str(w + 8))}</a>')
+if badges: parts.append('<p align="center">\n' + "\n".join(badges) + "\n</p>")
+if on["stats"]: section("stats", 314 + (46 + 42*len(pill_rows()) if pill_rows() else 0), github, "On GitHub. Public repos: " + ", ".join(n for row in pill_rows() for _, n in row))
 if on["graph"]: section("graph", 360, heat, "Contributions in the last 6 months")
 if on["line_chart"]: section("line", 360, line, "Contributions in the last 30 days")
 if on["whoami"]: section("whoami", 330, whoami, " ".join(CFG["whoami"]))
@@ -206,10 +240,10 @@ for i, repo in enumerate(selection()):
     args = (c.get("title", repo), c.get("tag", ""), c.get("description") or r.get("description") or "",
             c.get("tech") or ([lang] if lang else []), c.get("mark", repo[0].upper()), c.get("color", ("blue", "purple", "orange", "pink", "teal")[i % 5]))
     slug = "card-" + repo
-    save(slug, 430, 264, lambda t: floating(app(t, *args), round(i * .6, 1)), False)
+    save(slug, 430, 264, lambda t: floating(app(t, *args), round(i * .6, 1)))
     cards.append(f'<a href="https://github.com/{USER}/{repo}" title="{escape(args[2])}">{pic(slug, repo, "49%")}</a>')
 if cards:
-    section("label", 60, lambda t: box(t, 12, 8, 190, 42, t["orange"], rot=-1.5) + T(107, 38, "What I ship", 24, t["ink"], 700, a="middle"), "What I ship", False)
+    section("label", 84, lambda t: box(t, 30, 20, 190, 42, t["orange"], rot=-1.5) + T(125, 50, "What I ship", 24, t["ink"], 700, a="middle"), "What I ship")
     parts.append('<p align="center">\n' + "\n".join(cards) + "\n</p>")
 parts.append('<p align="center"><sub>Redrawn every night by a GitHub Action</sub></p>')
 open("README.md", "w", encoding="utf-8").write("\n\n".join(parts) + "\n")

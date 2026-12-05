@@ -121,5 +121,19 @@
       "#48c87c",
       "#6aeaa0"
     ]
+  },
+  "social": {
+    "linkedin": "",
+    "instagram": "",
+    "x": "",
+    "youtube": "",
+    "website": "",
+    "email": ""
+  },
+  "repo_pills": {
+    "enabled": true,
+    "hide": [
+      "gsports"
+    ]
   }
 }

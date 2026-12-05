@@ -53,30 +53,35 @@ def blobs(w, h):
             f'<clipPath id="panel"><rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17"/></clipPath></defs>'
             f'<g clip-path="url(#panel)"><g filter="url(#soft)" opacity="{b["opacity"]}">{shapes}</g></g>')
 
-def save(name, w, h, draw, panel=True):
+def save(name, w, h, draw, panel=True, view=None):
     for mode, t in (("light", LIGHT), ("dark", DARK)):
         bg = ""
         if panel:
             bg = (f'<defs><pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.3" fill="{t["mute"]}" opacity=".25"/></pattern></defs>'
                   f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="18" fill="{t["bg"]}" stroke="{t["edge"]}" stroke-width="2"/>'
                   f'{blobs(w, h)}<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
-        open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><style>{FONTS}</style>{bg}{draw(t)}</svg>')
+        open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{(view or (0, 0, w, h))[2]}" height="{(view or (0, 0, w, h))[3]}" viewBox="{" ".join(map(str, view or (0, 0, w, h)))}"><style>{FONTS}</style>{bg}{draw(t)}</svg>')
 
 def fetch():
     if os.getenv("MOCK"):
         today = dt.date.today()
         days = [(today - dt.timedelta(i), random.choice([0, 0, 1, 2, 4, 7, 12])) for i in range(370, -1, -1)]
-        return dict(days=days, total=sum(n for _, n in days), repos=6, stars=0, followers=0, list=[])
+        return dict(days=days, total=sum(n for _, n in days), repos=6, stars=0, followers=0, list=[], joined=2021, ever=2400)
     tok = os.getenv("GITHUB_TOKEN")
     if not tok: return None
-    q = ('{user(login:"%s"){followers{totalCount} repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount nodes{name description homepageUrl stargazerCount languages(first:3,orderBy:{field:SIZE,direction:DESC}){nodes{name}} repositoryTopics(first:1){nodes{topic{name}}} readme:object(expression:"HEAD:README.md"){... on Blob{text}}}}'
+    q = ('{user(login:"%s"){createdAt followers{totalCount} repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER,orderBy:{field:PUSHED_AT,direction:DESC}){totalCount nodes{name description homepageUrl stargazerCount languages(first:3,orderBy:{field:SIZE,direction:DESC}){nodes{name}} repositoryTopics(first:1){nodes{topic{name}}} readme:object(expression:"HEAD:README.md"){... on Blob{text}}}}'
          ' contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}') % USER
-    r = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": q}).encode(), {"Authorization": "bearer " + tok})
-    u = json.load(urllib.request.urlopen(r))["data"]["user"]
+    def ask(query):
+        r = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": query}).encode(), {"Authorization": "bearer " + tok})
+        return json.load(urllib.request.urlopen(r))["data"]["user"]
+    u = ask(q)
+    joined, now = int(u["createdAt"][:4]), dt.date.today().year
+    years = " ".join('y%d:contributionsCollection(from:"%d-01-01T00:00:00Z",to:"%d-12-31T23:59:59Z"){contributionCalendar{totalContributions}}' % (y, y, y) for y in range(joined, now + 1))
+    ever = sum(v["contributionCalendar"]["totalContributions"] for v in ask('{user(login:"%s"){%s}}' % (USER, years)).values())
     c = u["contributionsCollection"]["contributionCalendar"]
     days = [(dt.date.fromisoformat(d["date"]), d["contributionCount"]) for w in c["weeks"] for d in w["contributionDays"]]
     nodes = u["repositories"]["nodes"]
-    return dict(days=days, total=c["totalContributions"], repos=u["repositories"]["totalCount"],
+    return dict(days=days, joined=joined, ever=ever, total=c["totalContributions"], repos=u["repositories"]["totalCount"],
                 stars=sum(n["stargazerCount"] for n in nodes), followers=u["followers"]["totalCount"], list=nodes)
 
 def hero(t):
@@ -96,6 +101,7 @@ def hero(t):
     return o + floating(box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, handle, 18 if len(handle) < 12 else 13, ON_ACC, 700, a="middle"))
 
 ICONS = dict(
+    chart="M4 13h4v7H4zM10 4h4v16h-4zM16 9h4v11h-4z",
     calendar="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
     flame="M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2 1-2 1-4 1-7z",
     cup="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8",
@@ -123,10 +129,11 @@ def github(t):
     cur, best = streaks(data["days"])
     o = T(30, 48, "On GitHub", 28, t["ink"], 700) + T(850, 46, f"redrawn every night · {dt.date.today():%d %b %Y}", 13, t["mute"], f=MONO, a="end")
     tiles = [(f'{data["total"]:,}', "contributions", "in the last year", "blue"), (f"{cur} day{'' if cur == 1 else 's'}", "current", "streak", "green"),
-             (f"{best} day{'' if best == 1 else 's'}", "longest streak", "this year", "orange")]
+             (f"{best} day{'' if best == 1 else 's'}", "longest streak", "this year", "orange"),
+             (f'{data["ever"]:,}', "contributions", f'since {data["joined"]}', "purple")]
     for i, (v, a, b, c) in enumerate(tiles):
-        x = 30 + i * 278
-        o += box(t, x, 72, 264, 132, t[c], rot=(-1, 1)[i % 2]) + icon(t, ("calendar", "flame", "cup")[i], x+224, 84) + T(x+16, 131, v, 30, t["ink"], 700) + T(x+16, 160, a, 13, t["ink"], f=MONO) + T(x+16, 180, b, 13, t["ink"], f=MONO)
+        x = 30 + i * 208
+        o += box(t, x, 72, 192, 132, t[c], rot=(-1, 1)[i % 2]) + icon(t, ("calendar", "flame", "cup", "chart")[i], x+152, 84) + T(x+16, 131, v, 30, t["ink"], 700) + T(x+16, 160, a, 13, t["ink"], f=MONO) + T(x+16, 180, b, 13, t["ink"], f=MONO)
     for i, (v, l, c) in enumerate([(data["repos"], "public repos", "purple"), (data["stars"], "stars earned", "pink"), (data["followers"], "followers", "teal")]):
         x = 30 + i * 278
         o += box(t, x, 224, 264, 62, t[c], rot=(.6, -.6, .6)[i]) + icon(t, ("folder", "star", "people")[i], x+22, 243) + f'<text x="{x+62}" y="265" fill="{t["ink"]}"><tspan font-family="{SANS}" font-size="28" font-weight="700">{v}</tspan><tspan dx="12" font-family="{MONO}" font-size="15">{l}</tspan></text>'
@@ -244,15 +251,31 @@ if projects:
     random.Random(7).shuffle(palette)   # fixed seed: mixed colours that don't change every night
     colours = {l: palette[i % len(palette)] for i, l in enumerate(langs)}
     height = 90 + 264 * ((len(projects) + 1) // 2) + 10
-    def ship(t):
-        o = box(t, 30, 22, 190, 42, t["orange"], rot=-1.5) + T(125, 52, "What I ship", 24, t["ink"], 700, a="middle")
-        for i, p in enumerate(projects):
-            lone = i == len(projects) - 1 and i % 2 == 0
-            x, y = (225 if lone else 8 + 434 * (i % 2)), 80 + 264 * (i // 2)
-            card = app(t, p["name"], p["tag"], p["desc"], p["tech"], p["mark"], ("blue", "purple", "orange", "pink", "teal")[i % 5], colours)
-            o += f'<g transform="translate({x} {y})">{floating(card, round(i * .6, 1))}</g>'
-        return o
-    section("ship", height, ship, "What I ship: " + ", ".join(p["name"] for p in projects))
-    parts.append('<p align="center">' + " · ".join(f'<a href="https://github.com/{USER}/{p["name"]}">{p["name"]} ↗</a>' for p in projects) + '</p>')
+    rows = (len(projects) + 1) // 2
+    def tile(name, view, draw, alt, repo=None, title=""):
+        # every tile shows its own window onto the same panel, so dots, blobs and border line up
+        save(name, 880, height, draw, view=view)
+        width = f"{int(view[2] / 880 * 1000000) / 10000}%"
+        img = pic(name, alt, width).replace("<img ", '<img align="top" ')
+        return f'<a href="https://github.com/{USER}/{repo}" title="{escape(title)}">{img}</a>' if repo else img
+    def heading(t): return box(t, 30, 22, 190, 42, t["orange"], rot=-1.5) + T(125, 52, "What I ship", 24, t["ink"], 700, a="middle")
+    lines = [tile("ship-head", (0, 0, 880, 80), heading, "What I ship")]
+    for row in range(rows):
+        y = 80 + 264 * row
+        h = height - y if row == rows - 1 else 264
+        pair = list(enumerate(projects))[row*2:row*2+2]
+        cells = []
+        for i, p in pair:
+            x = 225 if len(pair) == 1 else 8 + 434 * (i % 2)
+            def draw(t, i=i, p=p, x=x):
+                card = app(t, p["name"], p["tag"], p["desc"], p["tech"], p["mark"], ("blue", "purple", "orange", "pink", "teal")[i % 5], colours)
+                return f'<g transform="translate({x} {y})">{floating(card, round(i * .6, 1))}</g>'
+            view = (225, y, 430, h) if len(pair) == 1 else (440 * (i % 2), y, 440, h)
+            cells.append(tile("ship-" + p["name"], view, draw, p["name"], p["name"], p["desc"]))
+        if len(pair) == 1:
+            blank = lambda t: ""
+            cells = [tile(f"ship-left{row}", (0, y, 225, h), blank, "")] + cells + [tile(f"ship-right{row}", (655, y, 225, h), blank, "")]
+        lines.append("".join(cells))
+    parts.append("<p>" + "<br>".join(lines) + "</p>")
 parts.append('<p align="center"><sub>Redrawn every night by a GitHub Action</sub></p>')
 open("README.md", "w", encoding="utf-8").write("\n\n".join(parts) + "\n")

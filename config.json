@@ -12,12 +12,12 @@
     "letter": "L",
     "image": ""
   },
-  "accent": "#ff7a00",
+  "accent": "#FF765C",
   "on_accent": "#22201c",
   "font": {
-    "500": "",
-    "600": "",
-    "700": ""
+    "500": "fonts/Fredoka-500.ttf",
+    "600": "fonts/Fredoka-600.ttf",
+    "700": "fonts/Fredoka-700.ttf"
   },
   "mono_font": "'DM Mono',ui-monospace,Menlo,Consolas,monospace",
   "animation": {

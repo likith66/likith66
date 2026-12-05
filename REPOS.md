@@ -7,5 +7,4 @@ The workflow adds new public repos (unticked) and removes deleted ones.
 - [x] IPO-View
 - [x] Vision-Precomp
 - [x] Text-Separator
-- [ ] gsports
 - [ ] likith66

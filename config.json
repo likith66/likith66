@@ -26,9 +26,11 @@
   },
   "blob": {
     "enabled": true,
-    "size": 120,
-    "opacity": 0.5,
-    "seconds": 14
+    "count": 4,
+    "size": 90,
+    "opacity": 0.45,
+    "blur": 16,
+    "seconds": 16
   },
   "sections": {
     "stats": true,

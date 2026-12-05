@@ -31,13 +31,35 @@ def box(t, x, y, w, h, fill, r=14, off=4, rot=0):
 def pill(t, x, y, s, fill, size=14):
     w = int(len(s) * size * .62) + 28
     return box(t, x, y, w, 30, fill, 9, 3) + T(x + w/2, y + 20, s, size, t["ink"], 600, a="middle"), w
+# irregular shapes, drawn around (0,0) with a radius of roughly 1
+SHAPES = [
+    "M.9-.3C1.2.2.7.5.3.5S-.2 1-.7.7-.8.1-1-.3-.6-1-.1-.7.6-.8.9-.3Z",
+    "M-1 0C-1-.6-.4-.5 0-.4S.8-.9 1.1-.3.8.5.3.4-.2.8-.6.7-1 .4-1 0Z",
+    "M0-1C.5-1 .3-.3.8-.1S1 .8.4.9 0 .4-.5.6-1.1.3-.8-.2-.5-1 0-1Z",
+    "M-.2-.9C.4-.7 1.1-.8 1-.1S.2.2.2.7-.7 1.2-.8.5-.3.1-.7-.4-.7-1-.2-.9Z"]
+def blobs(w, h):
+    b = CFG["blob"]
+    if not b["enabled"]: return ""
+    spots = [(.08, .2), (.88, .78), (.62, .12), (.28, .88), (.46, .5), (.97, .3)]
+    css, shapes = "", ""
+    for i in range(min(b["count"], len(spots))):
+        x, y = spots[i]; dx, dy = (90, -70, -110, 120, 80, -90)[i], (35, -30, 45, -35, -40, 40)[i]
+        r = b["size"] * (1, 1.15, .8, .9, .75, .85)[i]
+        css += (f".b{i}{{animation:b{i} {b['seconds'] + i*3}s ease-in-out infinite alternate}}"
+                f"@keyframes b{i}{{0%{{transform:translate(0,0) rotate(0) scale(1)}}50%{{transform:translate({dx*.6}px,{dy}px) rotate({60 + i*20}deg) scale(1.18,.86)}}100%{{transform:translate({dx}px,{-dy*.4}px) rotate({130 + i*25}deg) scale(.9,1.12)}}}}")
+        shapes += f'<g transform="translate({w*x:.0f} {h*y:.0f})"><g class="b{i}"><path d="{SHAPES[i % len(SHAPES)]}" transform="scale({r:.0f})" fill="{ACC}"/></g></g>'
+    return (f"<style>{css}@media (prefers-reduced-motion:reduce){{[class^=b]{{animation:none!important}}}}</style>"
+            f'<defs><filter id="soft" filterUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><feGaussianBlur stdDeviation="{b["blur"]}"/></filter>'
+            f'<clipPath id="panel"><rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17"/></clipPath></defs>'
+            f'<g clip-path="url(#panel)"><g filter="url(#soft)" opacity="{b["opacity"]}">{shapes}</g></g>')
+
 def save(name, w, h, draw, panel=True):
     for mode, t in (("light", LIGHT), ("dark", DARK)):
         bg = ""
         if panel:
             bg = (f'<defs><pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.3" fill="{t["mute"]}" opacity=".25"/></pattern></defs>'
                   f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="18" fill="{t["bg"]}" stroke="{t["edge"]}" stroke-width="2"/>'
-                  f'<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
+                  f'{blobs(w, h)}<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
         open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><style>{FONTS}</style>{bg}{draw(t)}</svg>')
 
 def fetch():
@@ -122,16 +144,7 @@ def heat(t):
         lv = 0 if not n else min(4, 1 + int(3.99 * n / mx))
         o += f'<rect x="{x:.1f}" y="{y}" width="26" height="26" rx="6" fill="{t["heat"][lv]}"/>' + T(round(x+13, 1), y+17, n, 11, t["ink"] if lv < 3 else ("#0b1a12" if t is DARK else "#ffffff"), 600, MONO, "middle")
     o += T(46, 318, "contributions per day", 12, t["mute"], f=MONO) + T(724, 318, "Less", 12, t["mute"], f=MONO, a="end") + T(830, 318, "More", 12, t["mute"], f=MONO, a="end")
-    return o + "".join(f'<rect x="{732+i*13}" y="308" width="11" height="11" rx="2" fill="{c}"/>' for i, c in enumerate(t["heat"])) + blob(t)
-def blob(t):
-    b = CFG["blob"]
-    if not b["enabled"]: return ""
-    r = b["size"]
-    return (f'<style>.b{{animation:b {b["seconds"]}s ease-in-out infinite alternate}}@keyframes b{{0%{{transform:translate(0,0)}}25%{{transform:translate(250px,90px)}}'
-            '50%{transform:translate(420px,-10px)}75%{transform:translate(580px,95px)}100%{transform:translate(720px,10px)}}@media (prefers-reduced-motion:reduce){.b{animation:none}}</style>'
-            f'<defs><radialGradient id="g"><stop offset="0" stop-color="{ACC}"/><stop offset=".45" stop-color="{ACC}" stop-opacity=".65"/><stop offset="1" stop-color="{ACC}" stop-opacity="0"/></radialGradient>'
-            '<clipPath id="c"><rect x="29" y="27" width="818" height="304" rx="13"/></clipPath></defs>'
-            f'<g clip-path="url(#c)"><circle class="b" cx="80" cy="140" r="{r}" fill="url(#g)" opacity="{b["opacity"]}"/></g>')
+    return o + "".join(f'<rect x="{732+i*13}" y="308" width="11" height="11" rx="2" fill="{c}"/>' for i, c in enumerate(t["heat"]))
 def line(t):
     if not data: return waiting(t)
     sel = data["days"][-30:]; mx = max([n for _, n in sel] + [4])

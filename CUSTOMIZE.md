@@ -11,7 +11,7 @@ Edit a file on GitHub (pencil icon), commit, and the profile redraws in about a 
 | Headline font | upload font files, then put their paths in `font` (weights 500, 600, 700). Empty keeps Poppins |
 | Small text font | `mono_font` (uses fonts installed on the viewer's device) |
 | Card animation | `animation` |
-| Blob on the contribution grid | `blob` |
+| Blobs behind the dotted panels (`count` up to 6, `size`, `opacity`, `blur`, `seconds`) | `blob` |
 | Show or hide sections | `sections` (`true` or `false`) |
 | Terminal text | `whoami` (up to 6 lines) |
 | Project card text | `projects` (optional; otherwise the repo's description and language are used) |

@@ -102,7 +102,7 @@ ICONS = dict(
     star="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1-5.6-3.1L6.400 20l1.200-6.100L3 9.600l6.300-.8z",
     people="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-8 12-8 12 0zM16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6")
 def icon(t, name, x, y):
-    return f'<path transform="translate({x} {y})" d="{ICONS[name]}" fill="{ACC}" fill-opacity=".85" stroke="{t["ink"]}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'
+    return f'<path transform="translate({x} {y})" d="{ICONS[name]}" fill="{ACC}" fill-opacity=".85" stroke="{t["iconInk"]}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>'
 
 data = fetch()
 def title(t, n, label):

@@ -5,9 +5,9 @@ USER = "likith66"
 LIGHT = dict(bg="#fbf6ee", card="#ffffff", ink="#22201c", mute="#66615a", edge="#22201c", sh="#22201c",
              blue="#cfe6ff", green="#d6f2dc", orange="#ffe1b8", purple="#e7defc", pink="#ffd3cf", teal="#cdefef",
              heat=["#ebe9e4", "#d6f2dc", "#86d9a8", "#33bd74", "#228b57"])
-DARK = dict(bg="#17161c", card="#222129", ink="#f4efe6", mute="#aaa49a", edge="#d8d2c6", sh="#000000",
-            blue="#24405e", green="#23452f", orange="#59401f", purple="#3b3160", pink="#5a302e", teal="#1f4748",
-            heat=["#302f38", "#1f4a33", "#26734a", "#2f9e62", "#54d68e"])
+DARK = dict(bg="#171a2e", card="#212645", ink="#f3f1ff", mute="#bbb8d4", edge="#090a14", sh="#07080f",
+            blue="#274a7d", green="#215c3d", orange="#7a4e20", purple="#4c3d82", pink="#7c303d", teal="#1d5862",
+            heat=["#373b5a", "#215c3d", "#329660", "#48c87c", "#6aeaa0"])
 ACC = "#5b5bf0"
 SANS = "Fredoka,'Baloo 2','Nunito','Trebuchet MS',sans-serif"
 MONO = "'DM Mono',ui-monospace,Menlo,Consolas,monospace"
@@ -92,7 +92,7 @@ def heat(t):
         if r == 0 and d.month != month:
             month = d.month; o += T(x, 90, f"{d:%b}", 13, t["mute"], f=MONO)
         lv = 0 if not n else min(4, 1 + int(3.99 * n / mx))
-        o += f'<rect x="{x:.1f}" y="{y}" width="26" height="26" rx="6" fill="{t["heat"][lv]}"/>' + T(round(x+13, 1), y+17, n, 11, t["ink"] if lv < 3 else "#ffffff", 600, MONO, "middle")
+        o += f'<rect x="{x:.1f}" y="{y}" width="26" height="26" rx="6" fill="{t["heat"][lv]}"/>' + T(round(x+13, 1), y+17, n, 11, t["ink"] if lv < 3 else ("#0b1a12" if t is DARK else "#ffffff"), 600, MONO, "middle")
     return o + T(46, 320, "contributions per day", 12, t["mute"], f=MONO)
 def line(t):
     if not data: return waiting(t)
@@ -108,7 +108,7 @@ def line(t):
         o += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{ACC}" stroke="{t["edge"]}" stroke-width="1.5"/>' + T(round(x, 1), 304, d.day, 11, t["mute"], f=MONO, a="middle")
     return o
 def whoami(t):
-    o = box(t, 28, 26, 820, 278, "#1f1e30")
+    o = box(t, 28, 26, 820, 278, "#10111f" if t is DARK else "#1f1e30")
     o += "".join(f'<circle cx="{50+i*20}" cy="48" r="5.5" fill="{c}"/>' for i, c in enumerate(["#ff5a36", "#ffe1b8", "#33bd74"]))
     rows = [("$ whoami", "#33bd74"), ("likith · web developer", "#ffffff"), ("I build web apps and small browser tools.", "#c9c6e0"),
             ("$ cat now.txt", "#33bd74"), ("→ Sloth, a live Indian IPO tracker", "#ffe1b8"), ("→ Vision-Precomp, an experiment against screen blur", "#e7defc"), ("█", "#ffffff")]

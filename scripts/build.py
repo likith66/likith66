@@ -91,7 +91,7 @@ def hero(t):
     x = 172
     for i, s in enumerate(CFG["tags"]):
         p, w = pill(t, x, 172, s, t[("blue", "orange", "purple", "pink")[i % 4]]); o += p; x += w + 12
-    handle = "@" + USER
+    handle = USER
     return o + floating(box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, handle, 18 if len(handle) < 12 else 13, ON_ACC, 700, a="middle"))
 
 ICONS = dict(

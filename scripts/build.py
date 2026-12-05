@@ -8,7 +8,11 @@ LIGHT = dict(bg="#fbf6ee", card="#ffffff", ink="#22201c", mute="#66615a", edge="
 DARK = dict(bg="#171a2e", card="#212645", ink="#f3f1ff", mute="#bbb8d4", edge="#090a14", sh="#07080f",
             blue="#274a7d", green="#215c3d", orange="#7a4e20", purple="#4c3d82", pink="#7c303d", teal="#1d5862",
             heat=["#373b5a", "#215c3d", "#329660", "#48c87c", "#6aeaa0"])
-ACC = "#5b5bf0"
+ACC = "#ff7a00"
+ANIM = ("<style>.f{animation:f 5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}"
+        "@keyframes f{0%,70%,100%{transform:none}82%{transform:translateY(-6px) rotate(-1.2deg)}92%{transform:translateY(-2px) rotate(.8deg)}}"
+        "@media (prefers-reduced-motion:reduce){.f{animation:none}}</style>")
+def floating(svg, delay=0): return f'{ANIM}<g class="f" style="animation-delay:{delay}s">{svg}</g>' 
 FONTS = open(os.path.join(os.path.dirname(__file__), "fonts.css")).read()
 SANS = "PF,'Baloo 2','Nunito','Trebuchet MS',sans-serif"
 MONO = "'DM Mono',ui-monospace,Menlo,Consolas,monospace"
@@ -55,7 +59,7 @@ def hero(t):
     x = 172
     for s, c in [("web apps", "blue"), ("IPO tracking", "orange"), ("vision experiments", "purple"), ("small tools", "pink")]:
         p, w = pill(t, x, 172, s, t[c]); o += p; x += w + 12
-    return o + box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, "@likith66", 18, "#ffffff", 700, a="middle")
+    return o + floating(box(t, 716, 34, 130, 44, ACC, 10, 4, 5) + T(781, 63, "@likith66", 18, "#22201c", 700, a="middle"))
 
 ICONS = dict(
     calendar="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
@@ -135,8 +139,8 @@ def app(t, name, tag, desc, tech, mark, c):
     x = 32
     for s in tech:
         p, w = pill(t, x, 172, s, t[c], 12); o += p; x += w + 10
-    return o + T(32, 230, "github.com/likith66", 12, t["mute"], f=MONO) + box(t, 362, 28, 32, 32, ACC, 9, 2) + T(378, 51, "↗", 20, "#ffffff", 700, a="middle")
+    return o + T(32, 230, "github.com/likith66", 12, t["mute"], f=MONO) + box(t, 362, 28, 32, 32, ACC, 9, 2) + T(378, 51, "↗", 20, "#22201c", 700, a="middle")
 for slug, *a in [("ipo", "IPO-View", "live site", "Sloth: a live Indian IPO tracker.", ["JavaScript", "CSS"], "S", "blue"),
                  ("vision", "Vision-Precomp", "prototype", "Pre-filters text to offset myopic blur.", ["JavaScript", "HTML"], "V", "purple"),
                  ("text", "Text-Separator", "tool", "Split text and copy each field.", ["HTML", "JavaScript"], "T", "orange")]:
-    save(slug, 430, 264, lambda t: app(t, *a), False)
+    save(slug, 430, 264, lambda t: floating(app(t, *a), {"ipo": 0, "vision": .6, "text": 1.2}[slug]), False)

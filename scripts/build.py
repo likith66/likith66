@@ -37,7 +37,7 @@ SHAPES = [
     "M-1 0C-1-.6-.4-.5 0-.4S.8-.9 1.1-.3.8.5.3.4-.2.8-.6.7-1 .4-1 0Z",
     "M0-1C.5-1 .3-.3.8-.1S1 .8.4.9 0 .4-.5.6-1.1.3-.8-.2-.5-1 0-1Z",
     "M-.2-.9C.4-.7 1.1-.8 1-.1S.2.2.2.7-.7 1.2-.8.5-.3.1-.7-.4-.7-1-.2-.9Z"]
-def blobs(w, h, view=None):
+def blobs(w, h, view=None, still=False):
     b = CFG["blob"]
     if not b["enabled"]: return ""
     spots = [(.08, .2), (.88, .78), (.62, .12), (.28, .88), (.46, .5), (.97, .3)]
@@ -45,11 +45,11 @@ def blobs(w, h, view=None):
     for i in range(min(b["count"], len(spots))):
         x, y = spots[i]; dx, dy = (90, -70, -110, 120, 80, -90)[i], (35, -30, 45, -35, -40, 40)[i]
         r = b["size"] * (1, 1.15, .8, .9, .75, .85)[i]
-        css += (f".b{i}{{animation:b{i} {b['seconds'] + i*3}s ease-in-out infinite alternate}}"
+        if not still: css += (f".b{i}{{animation:b{i} {b['seconds'] + i*3}s ease-in-out infinite alternate}}"
                 f"@keyframes b{i}{{0%{{transform:translate(0,0) rotate(0) scale(1)}}50%{{transform:translate({dx*.6}px,{dy}px) rotate({60 + i*20}deg) scale(1.18,.86)}}100%{{transform:translate({dx}px,{-dy*.4}px) rotate({130 + i*25}deg) scale(.9,1.12)}}}}")
         shapes += f'<g transform="translate({w*x:.0f} {h*y:.0f})"><g class="b{i}"><path d="{SHAPES[i % len(SHAPES)]}" transform="scale({r:.0f})" fill="{ACC}"/></g></g>'
     fade = defs = ""
-    if view:   # tiles load at different moments, so keep blobs away from the seams where tiles meet
+    if view and not still:   # tiles load at different moments, so keep blobs away from the seams where tiles meet
         vx, vy, vw, vh = view
         defs = (f'<filter id="fe" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>'
                 f'<mask id="fm" maskUnits="userSpaceOnUse" x="{vx}" y="{vy}" width="{vw}" height="{vh}"><rect x="{vx+40}" y="{vy+40}" width="{vw-80}" height="{vh-80}" fill="#fff" filter="url(#fe)"/></mask>')
@@ -59,13 +59,13 @@ def blobs(w, h, view=None):
             f'<clipPath id="panel"><rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17"/></clipPath></defs>'
             f'<g clip-path="url(#panel)"{fade}><g filter="url(#soft)" opacity="{b["opacity"]}">{shapes}</g></g>')
 
-def save(name, w, h, draw, panel=True, view=None):
+def save(name, w, h, draw, panel=True, view=None, still=False):
     for mode, t in (("light", LIGHT), ("dark", DARK)):
         bg = ""
         if panel:
             bg = (f'<defs><pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.3" fill="{t["mute"]}" opacity=".25"/></pattern></defs>'
                   f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="18" fill="{t["bg"]}" stroke="{t["edge"]}" stroke-width="2"/>'
-                  f'{blobs(w, h, view)}<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
+                  f'{blobs(w, h, view, still)}<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
         open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{(view or (0, 0, w, h))[2]}" height="{(view or (0, 0, w, h))[3]}" viewBox="{" ".join(map(str, view or (0, 0, w, h)))}"><style>{FONTS}</style>{bg}{draw(t)}</svg>')
 
 def fetch():
@@ -226,8 +226,10 @@ def project(repo, r):
     desc = r.get("description") or c.get("description") or readme_summary((r.get("readme") or {}).get("text"))
     return dict(name=repo, tag=tag[:18], desc=desc, tech=tech[:3], mark=c.get("mark", repo[0].upper()))
 
-def pic(n, alt, w="100%"):
-    return f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{n}-dark.svg"><img src="assets/{n}-light.svg" width="{w}" alt="{escape(alt)}"></picture>'
+def pic(n, alt, w="100%", phone=None):
+    p = phone and (f'<source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/{phone}-dark.svg">'
+                   f'<source media="(max-width: 600px)" srcset="assets/{phone}-light.svg">') or ""
+    return f'<picture>{p}<source media="(prefers-color-scheme: dark)" srcset="assets/{n}-dark.svg"><img src="assets/{n}-light.svg" width="{w}" alt="{escape(alt)}"></picture>'
 
 for f in glob.glob("assets/*.svg"): os.remove(f)
 on = CFG["sections"]
@@ -261,8 +263,9 @@ if projects:
     def tile(name, view, draw, alt, repo=None, title=""):
         # every tile shows its own window onto the same panel, so dots, blobs and border line up
         save(name, 880, height, draw, view=view)
+        save(name + "-phone", 880, height, draw, view=view, still=True)   # phones: still blobs, so tiles can't drift apart
         width = f"{int(view[2] / 880 * 1000000) / 10000}%"
-        img = pic(name, alt, width).replace("<img ", '<img align="top" ')
+        img = pic(name, alt, width, name + "-phone").replace("<img ", '<img align="top" ')
         return f'<a href="https://github.com/{USER}/{repo}" title="{escape(title)}">{img}</a>' if repo else img
     def heading(t): return box(t, 30, 22, 190, 42, t["orange"], rot=-1.5) + T(125, 52, "What I ship", 24, t["ink"], 700, a="middle")
     lines = [tile("ship-head", (0, 0, 880, 80), heading, "What I ship")]

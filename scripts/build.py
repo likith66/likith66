@@ -197,11 +197,11 @@ def selection():
     live = [r["name"] for r in (data or {}).get("list", [])]
     known = re.findall(r"^- \[([ xX])\] (\S+)", text, re.M)
     if live:
-        known = [(m, n) for m, n in known if n in live]
+        known = [(m, n) for m, n in known if n in live or m.lower() == "x"]   # keep ticks if a repo is briefly missing
         known += [(" ", n) for n in live if n not in {k for _, k in known}]
         head = re.split(r"^- \[", text, maxsplit=1, flags=re.M)[0].rstrip()
         open("REPOS.md", "w", encoding="utf-8").write(head + "\n\n" + "".join(f"- [{m}] {n}\n" for m, n in known))
-    return [n for m, n in known if m.lower() == "x"]
+    return [n for m, n in known if m.lower() == "x" and (n in live or not live)]
 
 def readme_summary(text):
     """First ordinary paragraph of a README, as plain text."""

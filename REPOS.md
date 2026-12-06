@@ -5,6 +5,6 @@ Cards appear in the order listed here, so move lines to reorder them.
 The workflow adds new public repos (unticked) and removes deleted ones.
 
 - [ ] likith66
-- [ ] Vision-Precomp
-- [ ] IPO-View
-- [ ] Text-Separator
+- [x] Vision-Precomp
+- [x] IPO-View
+- [x] Text-Separator

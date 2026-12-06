@@ -37,7 +37,7 @@ SHAPES = [
     "M-1 0C-1-.6-.4-.5 0-.4S.8-.9 1.1-.3.8.5.3.4-.2.8-.6.7-1 .4-1 0Z",
     "M0-1C.5-1 .3-.3.8-.1S1 .8.4.9 0 .4-.5.6-1.1.3-.8-.2-.5-1 0-1Z",
     "M-.2-.9C.4-.7 1.1-.8 1-.1S.2.2.2.7-.7 1.2-.8.5-.3.1-.7-.4-.7-1-.2-.9Z"]
-def blobs(w, h):
+def blobs(w, h, still=False):
     b = CFG["blob"]
     if not b["enabled"]: return ""
     spots = [(.08, .2), (.88, .78), (.62, .12), (.28, .88), (.46, .5), (.97, .3)]
@@ -45,7 +45,7 @@ def blobs(w, h):
     for i in range(min(b["count"], len(spots))):
         x, y = spots[i]; dx, dy = (90, -70, -110, 120, 80, -90)[i], (35, -30, 45, -35, -40, 40)[i]
         r = b["size"] * (1, 1.15, .8, .9, .75, .85)[i]
-        css += (f".b{i}{{animation:b{i} {b['seconds'] + i*3}s ease-in-out infinite alternate}}"
+        if not still: css += (f".b{i}{{animation:b{i} {b['seconds'] + i*3}s ease-in-out infinite alternate}}"
                 f"@keyframes b{i}{{0%{{transform:translate(0,0) rotate(0) scale(1)}}50%{{transform:translate({dx*.6}px,{dy}px) rotate({60 + i*20}deg) scale(1.18,.86)}}100%{{transform:translate({dx}px,{-dy*.4}px) rotate({130 + i*25}deg) scale(.9,1.12)}}}}")
         shapes += f'<g transform="translate({w*x:.0f} {h*y:.0f})"><g class="b{i}"><path d="{SHAPES[i % len(SHAPES)]}" transform="scale({r:.0f})" fill="{ACC}"/></g></g>'
     return (f"<style>{css}@media (prefers-reduced-motion:reduce){{[class^=b]{{animation:none!important}}}}</style>"
@@ -59,7 +59,7 @@ def save(name, w, h, draw, panel=True, view=None):
         if panel:
             bg = (f'<defs><pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.3" fill="{t["mute"]}" opacity=".25"/></pattern></defs>'
                   f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="18" fill="{t["bg"]}" stroke="{t["edge"]}" stroke-width="2"/>'
-                  f'{blobs(w, h)}<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
+                  f'{blobs(w, h, view is not None)}<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="17" fill="url(#d)"/>')
         open(f"assets/{name}-{mode}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{(view or (0, 0, w, h))[2]}" height="{(view or (0, 0, w, h))[3]}" viewBox="{" ".join(map(str, view or (0, 0, w, h)))}"><style>{FONTS}</style>{bg}{draw(t)}</svg>')
 
 def fetch():

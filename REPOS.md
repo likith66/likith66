@@ -8,4 +8,4 @@ The workflow adds new public repos (unticked) and removes deleted ones.
 - [x] Vision-Precomp
 - [x] IPO-View
 - [x] Text-Separator
-- [ ] milk-tracker
+- [x] milk-tracker

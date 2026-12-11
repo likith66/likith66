@@ -10,3 +10,4 @@ The workflow adds new public repos (unticked) and removes deleted ones.
 - [x] Text-Separator
 - [x] milk-tracker
 - [ ] Cashew
+- [ ] likith66.github.io
